@@ -9,6 +9,8 @@ describe("readFlag", () => {
     expect(readFlag({ beta: true }, "missing")).toBe(false);
     expect(readFlag(undefined, "beta")).toBe(false);
     expect(readFlag(null, "beta")).toBe(false);
+    expect(readFlag({ beta: true }, "constructor")).toBe(false);
+    expect(readFlag({ beta: true }, "toString")).toBe(false);
   });
 });
 
@@ -19,6 +21,17 @@ describe("flagMap", () => {
     source.beta = false;
     expect(copy).toEqual({ beta: true });
     expect(flagMap({})).toEqual({});
+  });
+
+  it("keeps a flag named __proto__ as an own key", () => {
+    const copy = flagMap(
+      JSON.parse('{"__proto__": true, "beta": true}') as Record<string, boolean>,
+    );
+    expect(Object.keys(copy)).toEqual(["__proto__", "beta"]);
+    expect(readFlag(copy, "__proto__")).toBe(true);
+    expect(JSON.parse(JSON.stringify(copy))).toEqual(
+      JSON.parse('{"__proto__": true, "beta": true}'),
+    );
   });
 
   it("rejects values that are not a plain boolean map", () => {
