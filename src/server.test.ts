@@ -37,6 +37,44 @@ it("starts closed when no flags are configured", async () => {
   await app.close();
 });
 
+it("serves only the exposed flags, or no route", async () => {
+  const visible = await VibeFactory.create(
+    (() => {
+      @Module({
+        imports: [
+          FlagsModule.forRoot({ flags: { beta: true, kill: false }, expose: ["beta", "missing"] }),
+        ],
+      })
+      class AppModule {}
+      return AppModule;
+    })(),
+    { logger: new JsonLogger({ level: "silent" }) },
+  );
+  expect(await (await visible.request("/flags")).json()).toEqual({ beta: true });
+  expect(visible.get(FLAGS).enabled("kill")).toBe(false);
+  await visible.close();
+
+  const hidden = await VibeFactory.create(
+    (() => {
+      @Module({ imports: [FlagsModule.forRoot({ flags: { beta: true }, expose: false })] })
+      class AppModule {}
+      return AppModule;
+    })(),
+    { logger: new JsonLogger({ level: "silent" }) },
+  );
+  expect((await hidden.request("/flags")).status).toBe(404);
+  expect(hidden.get(FLAGS).enabled("beta")).toBe(true);
+  await hidden.close();
+});
+
+it("rejects an expose value that is not a list of names", () => {
+  for (const expose of ["beta", [1]] as unknown as boolean[]) {
+    expect(() => FlagsModule.forRoot({ flags: { beta: true }, expose })).toThrow(
+      expect.objectContaining({ code: FLAGS_INVALID_CONFIG }),
+    );
+  }
+});
+
 it("rejects a non-boolean flag at configuration", () => {
   expect(() => FlagsModule.forRoot({ flags: { beta: 1 as unknown as boolean } })).toThrow(
     expect.objectContaining({ code: FLAGS_INVALID_CONFIG, name: "FlagsError" }),
