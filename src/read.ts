@@ -8,7 +8,8 @@ export type FlagMap = Readonly<Record<string, boolean>>;
  * This function does not read the network.
  */
 export function readFlag(flags: FlagMap | null | undefined, name: string): boolean {
-  return flags?.[name] === true;
+  // Own keys only: names such as "constructor" or "__proto__" must not read the prototype.
+  return flags != null && Object.hasOwn(flags, name) && flags[name] === true;
 }
 
 /** Copies a plain object of booleans, or throws `FLAGS_INVALID_CONFIG`. */
@@ -16,7 +17,8 @@ export function flagMap(flags: FlagMap | null | undefined): FlagMap {
   if (flags === null || flags === undefined || typeof flags !== "object" || Array.isArray(flags)) {
     throw invalid("flags must be an object of booleans.");
   }
-  const copy: Record<string, boolean> = {};
+  // A null prototype keeps a "__proto__" flag as a plain key instead of dropping it.
+  const copy: Record<string, boolean> = Object.create(null) as Record<string, boolean>;
   for (const [key, value] of Object.entries(flags)) {
     if (typeof value !== "boolean") throw invalid(`Flag "${key}" must be a boolean.`);
     copy[key] = value;
