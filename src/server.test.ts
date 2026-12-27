@@ -42,6 +42,14 @@ it("starts closed when no flags are configured", async () => {
   await app.close();
 });
 
+it("does not start when forRoot() is missing", async () => {
+  @Module({ imports: [FlagsModule] })
+  class AppModule {}
+  await expect(
+    VibeFactory.create(AppModule, { logger: new JsonLogger({ level: "silent" }) }),
+  ).rejects.toMatchObject({ code: expect.stringMatching(/9311$/) });
+});
+
 it("does not serve the flags by default", async () => {
   const app = await VibeFactory.create(
     (() => {

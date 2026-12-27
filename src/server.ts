@@ -74,6 +74,8 @@ class FlagsController {
  */
 @Module({})
 export class FlagsModule {
+  static readonly requiresForRoot = true;
+
   static forRoot<Name extends string>(options: FlagsModuleOptions<Name> = {}): DynamicModule {
     const flags = flagMap(options.flags ?? {});
     const expose = options.expose ?? false;
