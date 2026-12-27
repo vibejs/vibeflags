@@ -50,7 +50,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsdown",
+    "build": "tsdown && node scripts/errors-json.ts",
     "typecheck": "tsc --noEmit && node scripts/check-codes.ts",
     "lint": "oxlint --deny-warnings",
     "fmt": "oxfmt",
@@ -86,5 +86,8 @@
   "engines": {
     "node": "^24.15.0 || >=26"
   },
-  "packageManager": "pnpm@12.14.0"
+  "packageManager": "pnpm@12.14.0",
+  "vibejs": {
+    "errors": "./dist/errors.json"
+  }
 }

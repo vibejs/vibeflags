@@ -10,7 +10,7 @@ export class FlagsError extends Error {
   readonly code: string;
 
   constructor(code: string, message: string, options?: ErrorOptions) {
-    super(message, options);
+    super(`[${code}] ${message}`, options);
     this.code = code;
   }
 }
