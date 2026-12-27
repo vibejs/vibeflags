@@ -25,7 +25,7 @@ const beta = useFlag("beta");
 
 Pass `load` only when the application already has the map. The plugin never opens a connection.
 
-`GET /flags` answers any caller, without authentication. By default it returns every flag. Pass `expose` with the names a browser may see, or `false` to not serve the route:
+`GET /flags` answers any caller, without authentication, so the route does not exist by default. Pass `expose` with the names that a browser may see, or `true` for every flag:
 
 ```ts
 FlagsModule.forRoot({ flags: { beta: true, killPayments: false }, expose: ["beta"] });
