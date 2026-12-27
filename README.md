@@ -69,7 +69,7 @@ FlagsModule.forRoot({ flags: values });
 
 Pass `load` only when the application already has the map. The plugin never opens a connection. When `load` fails, every flag keeps its value, and `app.config.errorHandler` gets a `FLAGS_LOAD_FAILED` error. Without a handler, the console gets it.
 
-`GET /flags` answers any caller, without authentication. By default it returns every flag. Pass `expose` with the names a browser may see, or `false` to not serve the route:
+`GET /flags` answers any caller, without authentication, so the route does not exist by default. Pass `expose` with the names that a browser may see, or `true` for every flag:
 
 ```ts
 FlagsModule.forRoot({ flags: { beta: true, killPayments: false }, expose: ["beta"] });
