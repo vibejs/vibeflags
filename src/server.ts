@@ -15,20 +15,21 @@ import { flagMap, readFlag, type FlagMap } from "./read.ts";
 /** The flags configured for this process. */
 export interface Flags {
   readonly all: FlagMap;
-  enabled(name: string): boolean;
+  /** Whether `name` is on. `flags` is the result of `defineFlags()` and declares the names. */
+  enabled<Name extends string>(flags: FlagMap<Name>, name: NoInfer<Name>): boolean;
 }
 
-/** Inject this to read flags on the server. Unknown names are off. */
+/** Inject this to read flags on the server. */
 export const FLAGS: Token<Flags> = token<Flags>("FLAGS");
 
-export interface FlagsModuleOptions {
-  /** Explicit toggles. Omitted and unknown names are off. */
-  readonly flags?: FlagMap;
+export interface FlagsModuleOptions<Name extends string = string> {
+  /** The result of `defineFlags()`, or the same names with other values. */
+  readonly flags?: FlagMap<Name>;
   /**
    * What `GET /flags` returns to any caller: `true` for every flag (the default), a list of
    * names, or `false` to not serve the route. Keep kill switches and internal flags out of it.
    */
-  readonly expose?: boolean | readonly string[];
+  readonly expose?: boolean | readonly NoInfer<Name>[];
 }
 
 /** The part of `flags` that `expose` allows a client to see. */
@@ -38,7 +39,7 @@ function exposed(flags: FlagMap, expose: true | readonly string[]): FlagMap {
     throw new FlagsError(FLAGS_INVALID_CONFIG, "expose must be a boolean or a list of flag names.");
   }
   const visible: Record<string, boolean> = Object.create(null) as Record<string, boolean>;
-  for (const name of expose) if (Object.hasOwn(flags, name)) visible[name] = flags[name];
+  for (const name of expose) visible[name] = readFlag(flags, name);
   return visible;
 }
 
@@ -52,7 +53,7 @@ class FlagsReader implements Flags {
     this.all = flags;
   }
 
-  enabled(name: string): boolean {
+  enabled(_flags: FlagMap, name: string): boolean {
     return readFlag(this.all, name);
   }
 }
@@ -73,7 +74,7 @@ class FlagsController {
  */
 @Module({})
 export class FlagsModule {
-  static forRoot(options: FlagsModuleOptions = {}): DynamicModule {
+  static forRoot<Name extends string>(options: FlagsModuleOptions<Name> = {}): DynamicModule {
     const flags = flagMap(options.flags ?? {});
     const expose = options.expose ?? true;
     const serve = expose !== false;

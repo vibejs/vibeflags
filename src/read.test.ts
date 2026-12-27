@@ -1,16 +1,35 @@
 import { describe, expect, it } from "vitest";
-import { FLAGS_INVALID_CONFIG } from "./errors.ts";
-import { flagMap, readFlag } from "./read.ts";
+import { FLAGS_INVALID_CONFIG, FLAGS_UNKNOWN_FLAG } from "./errors.ts";
+import { defineFlags, flagMap, readFlag } from "./read.ts";
 
 describe("readFlag", () => {
-  it("is on only for an explicit true", () => {
-    expect(readFlag({ beta: true, old: false }, "beta")).toBe(true);
-    expect(readFlag({ beta: true, old: false }, "old")).toBe(false);
-    expect(readFlag({ beta: true }, "missing")).toBe(false);
-    expect(readFlag(undefined, "beta")).toBe(false);
-    expect(readFlag(null, "beta")).toBe(false);
-    expect(readFlag({ beta: true }, "constructor")).toBe(false);
-    expect(readFlag({ beta: true }, "toString")).toBe(false);
+  const flags = defineFlags({ beta: true, killPayments: false });
+
+  it("reads a declared flag", () => {
+    expect(readFlag(flags, "beta")).toBe(true);
+    expect(readFlag(flags, "killPayments")).toBe(false);
+  });
+
+  it("refuses a name that is not declared", () => {
+    // @ts-expect-error -- a misspelled name does not compile
+    expect(() => readFlag(flags, "killPaymnts")).toThrow(
+      expect.objectContaining({ code: FLAGS_UNKNOWN_FLAG }),
+    );
+    const names: Record<string, boolean> = flags;
+    for (const name of ["killPaymnts", "constructor", "toString"]) {
+      expect(() => readFlag(names, name)).toThrow(name);
+    }
+  });
+});
+
+describe("defineFlags", () => {
+  it("copies the flags and refuses values that are not booleans", () => {
+    const source = { beta: true };
+    const flags = defineFlags(source);
+    source.beta = false;
+    expect(flags).toEqual({ beta: true });
+    // @ts-expect-error -- a flag is a boolean
+    expect(() => defineFlags({ beta: "yes" })).toThrow(/beta/);
   });
 });
 

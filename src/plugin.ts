@@ -7,23 +7,21 @@ import {
   type Ref,
   type ShallowRef,
 } from "@usevibejs/ui";
-import { readFlag, type FlagMap } from "./read.ts";
+import { FLAGS_LOAD_FAILED, FLAGS_NO_PLUGIN, FlagsError } from "./errors.ts";
+import { flagMap, readFlag, type FlagMap } from "./read.ts";
 
 const FLAGS: InjectionKey<ShallowRef<FlagMap>> = Symbol("flags");
 
 export interface FlagsPluginOptions {
-  /** Flags available immediately. Omitted names are off. */
+  /** The result of `defineFlags()`, or the same names with other values. */
   readonly flags?: FlagMap;
   /**
-   * Optional in-process loader. The plugin does not fetch. Until this resolves, `flags` apply.
-   * A rejection or a value that is not a boolean map closes every flag.
+   * Optional in-process loader. The plugin does not fetch. Its values replace those of `flags`,
+   * and a name that it leaves out keeps its value. When it rejects, or returns something other
+   * than booleans by name, all flags keep their values and `app.config.errorHandler` gets a
+   * `FLAGS_LOAD_FAILED` error. Without a handler, the console gets it.
    */
   readonly load?: () => Promise<FlagMap>;
-}
-
-function isFlagMap(value: unknown): value is FlagMap {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
-  return Object.values(value).every((item) => typeof item === "boolean");
 }
 
 /** Provides flags to `useFlag`. There is no network call. */
@@ -37,16 +35,26 @@ export function createFlagsPlugin(options: FlagsPluginOptions = {}): Plugin {
     void Promise.resolve()
       .then(load)
       .then((flags) => {
-        state.value = isFlagMap(flags) ? { ...flags } : {};
+        state.value = { ...initial, ...flagMap(flags) };
       })
-      .catch(() => {
-        state.value = {};
+      .catch((cause: unknown) => {
+        const message = "The flags could not be loaded. Every flag keeps its value.";
+        const error = new FlagsError(FLAGS_LOAD_FAILED, message, { cause });
+        if (app.config.errorHandler) app.config.errorHandler(error, null, "flags load");
+        else console.error(error);
       });
   };
 }
 
-/** Whether `name` is on. Without the plugin, and for unknown names, this is `false`. */
-export function useFlag(name: string): Readonly<Ref<boolean>> {
+/** Whether `name` is on. `flags` is the result of `defineFlags()` and declares the names. */
+export function useFlag<Name extends string>(
+  flags: FlagMap<Name>,
+  name: NoInfer<Name>,
+): Readonly<Ref<boolean>> {
   const state = inject(FLAGS, null);
-  return computed(() => readFlag(state?.value, name));
+  if (!state) {
+    const message = "useFlag() needs the flags plugin. Call app.use(createFlagsPlugin({ flags })).";
+    throw new FlagsError(FLAGS_NO_PLUGIN, message);
+  }
+  return computed(() => readFlag(state.value, name));
 }

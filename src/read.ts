@@ -1,15 +1,26 @@
-import { FLAGS_INVALID_CONFIG, FlagsError } from "./errors.ts";
+import { FLAGS_INVALID_CONFIG, FLAGS_UNKNOWN_FLAG, FlagsError } from "./errors.ts";
 
-/** A closed-by-default flag map. Only an explicit `true` turns a flag on. */
-export type FlagMap = Readonly<Record<string, boolean>>;
+/** Flags by name. Only an explicit `true` turns a flag on. */
+export type FlagMap<Name extends string = string> = Readonly<Record<Name, boolean>>;
 
 /**
- * Whether `name` is on. A missing map, a missing name, and an explicit `false` are all off.
- * This function does not read the network.
+ * Declares the flags of an application and their values. Everything that reads a flag takes this
+ * object and a name, so that a misspelled name does not compile.
  */
-export function readFlag(flags: FlagMap | null | undefined, name: string): boolean {
+export function defineFlags<Name extends string>(flags: FlagMap<Name>): FlagMap<Name> {
+  return flagMap(flags);
+}
+
+/**
+ * Whether `name` is on. A name that `flags` does not have throws `FLAGS_UNKNOWN_FLAG`: as "off"
+ * it would hide a misspelled kill switch. This function does not read the network.
+ */
+export function readFlag<Name extends string>(flags: FlagMap<Name>, name: NoInfer<Name>): boolean {
   // Own keys only: names such as "constructor" or "__proto__" must not read the prototype.
-  return flags != null && Object.hasOwn(flags, name) && flags[name] === true;
+  if (!Object.hasOwn(flags, name)) {
+    throw new FlagsError(FLAGS_UNKNOWN_FLAG, `There is no flag "${name}".`);
+  }
+  return flags[name] === true;
 }
 
 /** Copies a plain object of booleans, or throws `FLAGS_INVALID_CONFIG`. */
