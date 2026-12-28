@@ -1,7 +1,7 @@
 {
   "name": "@usevibejs/flags",
   "version": "0.1.0",
-  "description": "Feature flags for vibe.js. Closed by default, with no network.",
+  "description": "Feature flags for vibe.js. Closed by default, with no network. Experimental.",
   "keywords": [
     "typescript",
     "vibejs"
