@@ -25,8 +25,8 @@ export interface FlagsModuleOptions {
   /** Explicit toggles. Omitted and unknown names are off. */
   readonly flags?: FlagMap;
   /**
-   * What `GET /flags` returns to any caller: `true` for every flag (the default), a list of
-   * names, or `false` to not serve the route. Keep kill switches and internal flags out of it.
+   * What `GET /flags` returns to any caller: a list of names, or `true` for every flag. The route
+   * does not exist without this option. Keep kill switches and internal flags out of it.
    */
   readonly expose?: boolean | readonly string[];
 }
@@ -75,7 +75,7 @@ class FlagsController {
 export class FlagsModule {
   static forRoot(options: FlagsModuleOptions = {}): DynamicModule {
     const flags = flagMap(options.flags ?? {});
-    const expose = options.expose ?? true;
+    const expose = options.expose ?? false;
     const serve = expose !== false;
     return {
       module: FlagsModule,

@@ -6,8 +6,8 @@ import { flagsContract } from "./contract.ts";
 import { FLAGS_INVALID_CONFIG } from "./errors.ts";
 import { FLAGS, FlagsModule } from "./server.ts";
 
-async function boot(flags?: Record<string, boolean>) {
-  @Module({ imports: [FlagsModule.forRoot(flags === undefined ? {} : { flags })] })
+async function boot(flags: Record<string, boolean>) {
+  @Module({ imports: [FlagsModule.forRoot({ flags, expose: true })] })
   class AppModule {}
   return VibeFactory.create(AppModule, { logger: new JsonLogger({ level: "silent" }) });
 }
@@ -26,7 +26,7 @@ it("serves the configured flags and keeps unknown names off", async () => {
 it("starts closed when no flags are configured", async () => {
   const app = await VibeFactory.create(
     (() => {
-      @Module({ imports: [FlagsModule.forRoot()] })
+      @Module({ imports: [FlagsModule.forRoot({ expose: true })] })
       class AppModule {}
       return AppModule;
     })(),
@@ -34,6 +34,20 @@ it("starts closed when no flags are configured", async () => {
   );
   const response = await app.request("/flags");
   expect(await response.json()).toEqual({});
+  await app.close();
+});
+
+it("does not serve the flags by default", async () => {
+  const app = await VibeFactory.create(
+    (() => {
+      @Module({ imports: [FlagsModule.forRoot({ flags: { killPayments: true } })] })
+      class AppModule {}
+      return AppModule;
+    })(),
+    { logger: new JsonLogger({ level: "silent" }) },
+  );
+  expect((await app.request("/flags")).status).toBe(404);
+  expect(app.get(FLAGS).all).toEqual({ killPayments: true });
   await app.close();
 });
 
